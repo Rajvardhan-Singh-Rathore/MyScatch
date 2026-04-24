@@ -1,0 +1,124 @@
+<style>
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+</style>
+<div class="w-full min-h-screen p-10 bg-zinc-900 flex flex-col justify-center">
+    <div class="p-6 flex items-center justify-between text-zinc-200 mb-4">
+        <div>
+            <h3 class="text-2xl font-bold">Scatch</h3>
+        </div>
+        <div class="navigation flex gap-8 items-center text-lg mr-3">
+            <a href="/products" class="hover:text-blue-400 transition">Shop</a>
+            <a href="/cart" class="hover:text-blue-400 transition">Cart</a>
+            <a class="hover:text-blue-400 transition cursor-pointer">My Account</a>
+            <span class="text-red-400"><a href="/users/logout">Logout</a></span>
+        </div>
+    </div>
+
+    <% if(user.cart.length === 0) { %>
+        <div class="flex flex-col items-center justify-center text-white gap-6 mt-20">
+            <h2 class="text-3xl text-zinc-400">Your cart is empty</h2>
+            <a href="/products" class="px-6 py-3 bg-blue-500 rounded-full text-xl hover:bg-blue-600 transition">Continue Shopping</a>
+        </div>
+    <% } else { %>
+    <div class="flex flex-col gap-3 items-center w-[95%] bg-zinc-800 rounded-md self-center overflow-auto hide-scrollbar p-4">
+        <%user.cart.forEach((product, i)=>{ %>
+            <div class="card<%=i%> w-full flex gap-3 border-b border-zinc-700 pb-4 mb-2">
+                <div class="h-[355px] w-[30%] flex-col rounded-md overflow-hidden flex-shrink-0">
+                    <div class="bg-[#252525] w-full h-[63%]">
+                        <img src="data:image/jpeg;base64,<%=product.image.toString('base64')%>" class="w-full h-full object-cover"></img>
+                    </div>
+                    <div class="bg-[#343434] w-full h-[19%] flex items-center justify-between px-5 py-4">
+                        <h3 class="text-[1.2rem] font-semibold text-white"><%=product.name%></h3>
+                        <div class="flex gap-2 items-center justify-center">
+                            <button class="w-[2rem] h-[2rem] bg-white rounded-full text-lg text-black" onclick="dec('<%- product._id %>', <%- JSON.stringify(i) %>)"><i class="ri-subtract-line"></i></button>
+                            <div class="w-[2rem] h-[2rem] bg-white flex items-center justify-center text-xl rounded-lg text-black">
+                                <h5 class="quantity<%=i%>">1</h5>
+                            </div>
+                            <button class="w-[2rem] h-[2rem] bg-white rounded-full text-lg text-black" onclick="inc('<%- product._id %>',<%= i %>)"><i class="ri-add-large-line"></i></button>
+                        </div>
+                    </div>
+                    <div class="bg-[#545454] w-full h-[18%] px-6 py-4 flex justify-between text-lg font-semibold text-white rounded-b-md">
+                        <h4>Net Total</h4>
+                        <h4>₹ <%=Math.round(product.price + 0.18 * product.price)%></h4>
+                    </div>
+                </div>
+
+                <div class="p-7 flex flex-col w-[70%] text-white rounded-lg">
+                    <h3 class="text-2xl font-semibold mb-4">Price Breakdown</h3>
+                    <div class="flex flex-col gap-2 w-[70%] p-4 text-xl">
+                        <div class="flex justify-between">
+                            <h5>Total MRP</h5>
+                            <h5>₹ <%=product.price%></h5>
+                        </div>
+                        <div class="flex justify-between">
+                            <h5>Discount on MRP</h5>
+                            <h5>₹ 0</h5>
+                        </div>
+                        <div class="flex justify-between">
+                            <h5>GST (18%)</h5>
+                            <h5>₹ <%=Math.round(0.18 * product.price)%></h5>
+                        </div>
+                        <div class="flex justify-between">
+                            <h5>Shipping Fee</h5>
+                            <h5 class="text-green-400">Free</h5>
+                        </div>
+                    </div>
+                    <hr class="mt-2 border-zinc-600">
+                    <div class="flex justify-between w-[70%] mt-3 text-2xl">
+                        <h3>Total Amount</h3>
+                        <h3 class="text-blue-500 font-semibold">₹ <%=Math.round(product.price + 0.18 * product.price)%></h3>
+                    </div>
+                </div>
+            </div>
+        <%})%>
+    </div>
+
+    <div class="px-10 flex items-center justify-between text-2xl mt-8 font-semibold text-white">
+        <div class="flex gap-3">
+            <h3>Total Amount —</h3>
+            <div class="total text-blue-500">₹ <%=Sum%></div>
+        </div>
+        <a href="/address" class="px-6 py-3 bg-blue-500 rounded-full hover:bg-blue-600 transition">Checkout</a>
+    </div>
+    <% } %>
+</div>
+<script>
+    async function removeFromCart(productId, i) {
+        await fetch("/cart/remove", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ productId }),
+        });
+        document.querySelector(`.card${i}`).remove();
+    }
+    async function addToCart(productId, i) {
+        await fetch("/cart/add", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ productId }),
+        });
+    }
+    let inc = function(productId, i) {
+        let quantity = document.querySelector(`.quantity${i}`);
+        quantity.innerText = parseInt(quantity.innerText) + 1;
+        addToCart(productId, i);
+        window.location.reload();
+    }
+    let dec = function(productId, i) {
+        let quantity = document.querySelector(`.quantity${i}`);
+        if (parseInt(quantity.innerText) > 1) {
+            quantity.innerText = parseInt(quantity.innerText) - 1;
+            window.location.reload();
+        } else {
+            removeFromCart(productId, i).then(() => window.location.reload());
+        }
+    }
+</script>
